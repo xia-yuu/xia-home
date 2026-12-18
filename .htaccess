@@ -1,0 +1,16 @@
+# XIA HOME — serve Markdown downloads as UTF-8 (fixes garbled Chinese when opened directly)
+AddType text/markdown .md
+AddCharset UTF-8 .md
+
+# Keep the homepage fresh so visitors don't see a stale cached version after updates
+<FilesMatch "\.(html|htm)$">
+  Header set Cache-Control "no-cache, must-revalidate"
+</FilesMatch>
+
+# Downloads can be cached briefly; they change rarely
+<FilesMatch "\.md$">
+  Header set Cache-Control "public, max-age=3600"
+</FilesMatch>
+
+# Branded 404 instead of the host's default page
+ErrorDocument 404 /404.html

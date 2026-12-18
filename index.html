@@ -5,11 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="description" content="XIA HOME — 面向短视频创作者、自媒体与小商家的 AI 创作工具与数字资源平台。免费提示词生成器、脚本与分镜工具、模板资源与教程。" />
-<link rel="icon" href="data:," />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23164e63'/%3E%3Cstop offset='.55' stop-color='%230e7490'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='800' fill='%23e0faff' text-anchor='middle'%3EX%3C/text%3E%3C/svg%3E" />
+<meta name="theme-color" content="#0a0e16" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="XIA HOME" />
+<meta property="og:title" content="XIA HOME · AI 创作工具与数字资源平台" />
+<meta property="og:description" content="面向短视频创作者、自媒体与小商家的免费 AI 创作工具：提示词生成器、脚本与分镜工具、模板资源与教程。" />
+<meta property="og:url" content="https://xia-home.yzz.me/" />
+<meta name="twitter:card" content="summary" />
 <title>XIA HOME · AI 创作工具与数字资源平台</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <style>
 :root{
   --bg:#0a0e16; --bg2:#0d1220; --panel:#121a2c; --panel2:#16203a;
@@ -17,9 +21,9 @@
   --text:#e8eefb; --muted:#93a4c4; --faint:#64769c;
   --cyan:#22d3ee; --cyan-dim:#0e7490; --amber:#f5b53f; --green:#34d399; --rose:#fb7185; --violet:#a78bfa;
   --radius:16px;
-  --font:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-  --latin:"Manrope","Noto Sans SC",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --font:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  --latin:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -914,6 +918,7 @@ if(tt){showTool(tt.getAttribute("data-tool"));return}
 });
 window.addEventListener("hashchange",function(){
 var h=location.hash.replace("#","");
+if(h.indexOf("article/")===0){openTutorial(h.slice(8));return}
 if(VIEWS.indexOf(h)>=0&&h!==currentView)showView(h);
 });
 
@@ -1404,16 +1409,23 @@ function openTutorial(id){
   var t=TUTORIALS.filter(function(x){return x.id===id})[0];
   if(!t)return;
   showView("tutorials");
+  try{history.replaceState(null,"","#article/"+id)}catch(e){}
+  document.title=t.title+" · XIA HOME 教程";
   $("#tut-grid").hidden=true;
   var a=$("#article");
   a.hidden=false;
-  a.innerHTML='<button class="back" id="a-back">← 返回教程列表</button>'+
+  a.innerHTML='<button class="back" id="a-back">← 返回教程列表</button> <button class="back" id="a-share">复制本文链接</button>'+
     "<h1>"+esc(t.title)+"</h1>"+
     '<div class="a-meta"><span class="pill free">'+esc(t.cat)+"</span><span>阅读约 "+t.mins+" 分钟</span><span>XIA HOME 教程中心</span></div>"+
     t.body+
     '<div class="callout" style="margin-top:36px"><b>动手试试：</b>打开工具中心，用这篇的方法生成一版你的作品。<br/><button class="btn primary small" data-goto-tool="prompt" style="margin-top:12px">去用提示词生成器</button></div>';
   $("#a-back").addEventListener("click",function(){
     a.hidden=true;$("#tut-grid").hidden=false;window.scrollTo(0,0);
+    document.title="XIA HOME · AI 创作工具与数字资源平台";
+    try{history.replaceState(null,"","#tutorials")}catch(e){}
+  });
+  $("#a-share").addEventListener("click",function(){
+    copyText(location.href,"本文链接已复制");
   });
   window.scrollTo(0,0);
 }
@@ -1666,6 +1678,7 @@ $("#b-copy").hidden=false;$("#b-again").hidden=false;
 /* ============ init ============ */
 function init(){
 renderHome();renderResources();renderTutorials();
+(function(){var h=location.hash.replace("#","");if(h.indexOf("article/")===0)openTutorial(h.slice(8));else if(VIEWS.indexOf(h)>=0&&h!=="home")showView(h);})();
 
 /* resources toolbar */
 var catGroup=chipGroup("#res-cats",RES_CATS,"全部",function(v){resCat=v;renderResources()});
