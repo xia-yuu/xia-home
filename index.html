@@ -888,15 +888,18 @@ return h>>>0;
 
 /* ============ navigation ============ */
 var VIEWS=["home","tools","resources","tutorials","membership"];
-var currentView="home",currentTool="prompt";
+var currentView="",currentTool="prompt";
+function ping(e){try{if(navigator.sendBeacon){navigator.sendBeacon("count.php?e="+encodeURIComponent(e));}else{fetch("count.php?e="+encodeURIComponent(e),{keepalive:true}).catch(function(){});}}catch(err){}}
 function showView(name){
 if(VIEWS.indexOf(name)<0)name="home";
+var changed=name!==currentView;
 currentView=name;
 VIEWS.forEach(function(v){$("#view-"+v).classList.toggle("on",v===name)});
 $$("[data-nav]").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-nav")===name)});
-if(location.hash!=="#"+name){
+if(!(name==="tutorials"&&location.hash.indexOf("#article/")===0)&&location.hash!=="#"+name){
 try{history.replaceState(null,"","#"+name)}catch(e){}
 }
+if(changed)ping("page_"+name);
 if(name==="tutorials"){
 var art=$("#article"),grid=$("#tut-grid");
 if(art&&grid){art.hidden=true;grid.hidden=false}
@@ -916,11 +919,14 @@ if(gt){showView("tools");showTool(gt.getAttribute("data-goto-tool"));return}
 var tt=e.target.closest(".tool-tabs button");
 if(tt){showTool(tt.getAttribute("data-tool"));return}
 });
-window.addEventListener("hashchange",function(){
+function routeFromHash(){
 var h=location.hash.replace("#","");
 if(h.indexOf("article/")===0){openTutorial(h.slice(8));return}
-if(VIEWS.indexOf(h)>=0&&h!==currentView)showView(h);
-});
+if(VIEWS.indexOf(h)>=0){if(h!==currentView)showView(h);return}
+showView("home");
+}
+window.addEventListener("hashchange",routeFromHash);
+window.addEventListener("load",routeFromHash);
 
 /* chips single-select group */
 function chipGroup(elId,items,initial,onChange){
@@ -1354,6 +1360,7 @@ function renderResources(){
 /* ============ resource modal ============ */
 var modalRes=null;
 function openRes(id){
+  ping("preview_"+id);
   var r=RESOURCES.filter(function(x){return x.id===id})[0];
   if(!r)return;
   modalRes=r;
@@ -1383,7 +1390,7 @@ function openRes(id){
   var dl=$("#m-download");
   if(dl)dl.addEventListener("click",function(){
 var urls={r1:"downloads/xia-home-prompt-starter.md",r2:"downloads/xia-home-script-template.md",r3:"downloads/xia-home-storyboard-template.md"};
-if(urls[r.id]){var a=document.createElement("a");a.href=urls[r.id];a.download=r.file.name;document.body.appendChild(a);a.click();document.body.removeChild(a);toast("已开始下载："+r.file.name);}
+if(urls[r.id]){ping("dl_"+r.id);var a=document.createElement("a");a.href=urls[r.id];a.download=r.file.name;document.body.appendChild(a);a.click();document.body.removeChild(a);toast("已开始下载："+r.file.name);}
 else downloadFile(r.file.name,r.file.content);
 });
 }
@@ -1405,9 +1412,11 @@ document.addEventListener("click",function(e){
 function renderTutorials(){
   $("#tut-grid").innerHTML=TUTORIALS.map(tutCard).join("");
 }
+var lastArticleId="";
 function openTutorial(id){
   var t=TUTORIALS.filter(function(x){return x.id===id})[0];
   if(!t)return;
+  if(lastArticleId!==id){lastArticleId=id;ping("article_"+id);}
   showView("tutorials");
   try{history.replaceState(null,"","#article/"+id)}catch(e){}
   document.title=t.title+" · XIA HOME 教程";
@@ -1420,6 +1429,7 @@ function openTutorial(id){
     t.body+
     '<div class="callout" style="margin-top:36px"><b>动手试试：</b>打开工具中心，用这篇的方法生成一版你的作品。<br/><button class="btn primary small" data-goto-tool="prompt" style="margin-top:12px">去用提示词生成器</button></div>';
   $("#a-back").addEventListener("click",function(){
+    lastArticleId="";
     a.hidden=true;$("#tut-grid").hidden=false;window.scrollTo(0,0);
     document.title="XIA HOME · AI 创作工具与数字资源平台";
     try{history.replaceState(null,"","#tutorials")}catch(e){}
@@ -1678,7 +1688,7 @@ $("#b-copy").hidden=false;$("#b-again").hidden=false;
 /* ============ init ============ */
 function init(){
 renderHome();renderResources();renderTutorials();
-(function(){var h=location.hash.replace("#","");if(h.indexOf("article/")===0)openTutorial(h.slice(8));else if(VIEWS.indexOf(h)>=0&&h!=="home")showView(h);})();
+routeFromHash();
 
 /* resources toolbar */
 var catGroup=chipGroup("#res-cats",RES_CATS,"全部",function(v){resCat=v;renderResources()});
@@ -1692,7 +1702,7 @@ pStyle=chipGroup("#p-style",P_STYLES,"电影感");
 pRatio=chipGroup("#p-ratio",P_RATIOS,"9:16 竖屏");
 exampleChips("#p-examples","#p-topic",["雨夜便利店门口的猫","清晨菜市场的烟火气","穿红围巾的女孩在天台","一碗热气腾腾的牛肉面"]);
 $("#p-out").innerHTML=emptyOut("在左侧输入主题，点「生成提示词」，这里会出现结构化结果。");
-$("#p-gen").addEventListener("click",function(){pVer=0;genPrompt()});
+$("#p-gen").addEventListener("click",function(){ping("tool_prompt");pVer=0;genPrompt()});
 $("#p-again").addEventListener("click",function(){pVer++;genPrompt();toast("已生成新的一版")});
 $("#p-copy").addEventListener("click",function(){copyText(pLast,"提示词已复制")});
 $("#p-topic").addEventListener("keydown",function(e){if(e.key==="Enter"){pVer=0;genPrompt()}});
@@ -1703,7 +1713,7 @@ sDur=chipGroup("#s-dur",S_DURS,"30");
 sTone=chipGroup("#s-tone",S_TONES,"真诚自然");
 exampleChips("#s-examples","#s-topic",["一个人住也要好好吃饭","衣柜收纳的正确方法","小县城的清晨","新手做短视频避坑"]);
 $("#s-out").innerHTML=emptyOut("在左侧输入主题，点「生成脚本」，这里会出现分段脚本表。");
-$("#s-gen").addEventListener("click",function(){sVer=0;genScript()});
+$("#s-gen").addEventListener("click",function(){ping("tool_script");sVer=0;genScript()});
 $("#s-again").addEventListener("click",function(){sVer++;genScript();toast("已生成新的一版")});
 $("#s-copy").addEventListener("click",function(){copyText(sLast,"脚本已复制")});
 $("#s-topic").addEventListener("keydown",function(e){if(e.key==="Enter"){sVer=0;genScript()}});
@@ -1714,14 +1724,13 @@ bShots=chipGroup("#b-shots",B_SHOTS,"6");
 bStyle=chipGroup("#b-style",B_STYLES,"电影感");
 exampleChips("#b-examples","#b-topic",["清晨的菜市场","雨夜的城市街道","奶奶的院子","一个人搬家的那天"]);
 $("#b-out").innerHTML=emptyOut("在左侧输入主题，点「生成分镜表」，这里会出现镜头表。");
-$("#b-gen").addEventListener("click",function(){bVer=0;genBoard()});
+$("#b-gen").addEventListener("click",function(){ping("tool_board");bVer=0;genBoard()});
 $("#b-again").addEventListener("click",function(){bVer++;genBoard();toast("已生成新的一版")});
 $("#b-copy").addEventListener("click",function(){copyText(bLast,"分镜表已复制为文本")});
 $("#b-topic").addEventListener("keydown",function(e){if(e.key==="Enter"){bVer=0;genBoard()}});
 
 showTool("prompt");
-var h=location.hash.replace("#","");
-showView(VIEWS.indexOf(h)>=0?h:"home");
+routeFromHash();
 }
 init();
 </script>
